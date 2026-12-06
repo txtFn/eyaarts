@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "et7kd6PE7KafPjffwvB5EXRgeBF2";
+    }
+    function noCleanupInProgress() {
+      return !exists(/databases/$(database)/documents/settings/image-cleanup-lock);
+    }
+    match /artworks/{artworkId} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create, update, delete: if isAdmin() && noCleanupInProgress();
+    }
+    match /services/{serviceId} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create, update, delete: if isAdmin() && noCleanupInProgress();
+    }
+    match /settings/{settingId} { allow read, write: if isAdmin(); }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
