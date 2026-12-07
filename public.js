@@ -1,3 +1,5 @@
+// Motion is optional; an unavailable enhancement must not block the gallery.
+import('./motion.js').then(m=>m.initMotion('public')).catch(()=>{});
 // Public pages use Firestore only. Never fall back to the old data.js records.
 const $ = id => document.getElementById(id);
 const menu = document.querySelector('.menu'), nav = $('navigation');
@@ -13,8 +15,9 @@ function imageURL(value) {
   if(/^\.\/(Arts|Clays|images)\/[\w .-]+\.(png|jpe?g|webp|gif|avif)$/i.test(s)&&!s.includes('..'))return new URL(s,import.meta.url).href;
   const u=new URL(s);if(u.protocol!=='https:'||u.username||u.password)throw new Error('Unsupported image URL');return u.href;
 }
+const optionalText=value=>String(value??'').trim();
 function imageNode(record, cls='') {
-  const img=el('img',null,cls);img.alt=String(record.title??'Artwork');img.loading='lazy';img.decoding='async';
+  const img=el('img',null,cls);img.alt=optionalText(record.title)||'Artwork';img.loading='lazy';img.decoding='async';
   const fallback=()=>{const msg=el('span','Image unavailable','missing-image');img.replaceWith(msg);};
   img.addEventListener('error',fallback,{once:true});
   try{img.src=imageURL(record.imageUrl);}catch{return el('span','Image unavailable','missing-image');}return img;
@@ -24,11 +27,11 @@ let dialog;
 function preview(record){
   if(!dialog){dialog=el('dialog');dialog.setAttribute('aria-label','Artwork preview');document.body.append(dialog);dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});}
   const close=el('button','Close','close');close.type='button';close.onclick=()=>dialog.close();
-  dialog.replaceChildren(close,imageNode(record),el('h3',record.title),el('p',record.description));dialog.showModal();close.focus();
+  dialog.replaceChildren(close,imageNode(record));const title=optionalText(record.title),description=optionalText(record.description);if(title)dialog.append(el('h3',title));if(description)dialog.append(el('p',description));dialog.showModal();close.focus();
 }
-function artworkCard(record,details){const f=el('figure'),b=el('button'),c=el('figcaption');b.type='button';b.setAttribute('aria-label',`View ${record.title}`);b.append(imageNode(record));b.onclick=()=>preview(record);c.append(el('h3',record.title));if(details)c.append(el('p',record.description));f.append(b,c);return f;}
+function artworkCard(record,details){const f=el('figure'),b=el('button'),c=el('figcaption');const title=optionalText(record.title),description=optionalText(record.description);b.type='button';b.setAttribute('aria-label',title?`View ${title}`:'View artwork');b.append(imageNode(record));b.onclick=()=>preview(record);if(title)c.append(el('h3',title));if(details&&description)c.append(el('p',description));f.append(b);if(c.childElementCount)f.append(c);return f;}
 let allArt=[], category='all';
-function renderGallery(){const target=$('full-gallery');if(!target)return;const term=$('gallery-search').value.trim().toLowerCase();const rows=allArt.filter(r=>(category==='all'||r.category===category)&&`${r.title} ${r.description}`.toLowerCase().includes(term));$('gallery-count').textContent=`${rows.length} artwork${rows.length===1?'':'s'}`;if(!rows.length){state(target,'No artworks match your selection.');return;}target.replaceChildren(...rows.map(r=>artworkCard(r,true)));}
+function renderGallery(){const target=$('full-gallery');if(!target)return;const term=$('gallery-search').value.trim().toLowerCase();const rows=allArt.filter(r=>(category==='all'||r.category===category)&&`${optionalText(r.title)} ${optionalText(r.description)}`.toLowerCase().includes(term));$('gallery-count').textContent=`${rows.length} artwork${rows.length===1?'':'s'}`;if(!rows.length){state(target,'No artworks match your selection.');return;}target.replaceChildren(...rows.map(r=>artworkCard(r,true)));}
 let apiPromise;
 async function published(name){
   // Dynamically import so CDN/network failures can display a retry message.

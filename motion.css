@@ -1,0 +1,81 @@
+/* Eya Arts: restrained motion, using the original brand palette. */
+:root { --eya-motion-fast: 200ms; --eya-motion-normal: 320ms; --eya-motion-ease: cubic-bezier(.2,.75,.25,1); }
+body[data-page] .gallery figure > button { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Public page and admin micro-interactions. */
+  body[data-page] .button, body[data-page] .menu,
+  body:not([data-page]) button, body:not([data-page]) input,
+  body:not([data-page]) textarea, body:not([data-page]) select,
+  body[data-page] .search-label input {
+    transition: background-color var(--eya-motion-fast), color var(--eya-motion-fast),
+      border-color var(--eya-motion-fast), box-shadow var(--eya-motion-normal),
+      transform var(--eya-motion-fast) var(--eya-motion-ease);
+  }
+  body[data-page] .gallery figure, body[data-page] .prices article,
+  body[data-page] .steps article, body:not([data-page]) .record {
+    transition: transform var(--eya-motion-normal) var(--eya-motion-ease),
+      box-shadow var(--eya-motion-normal), border-color var(--eya-motion-fast);
+  }
+  body[data-page] .gallery figure img, body[data-page] .hero-art img {
+    transition: transform 500ms var(--eya-motion-ease);
+  }
+  body[data-page] .nav nav > a:not(.button), body[data-page] .footer a,
+  body[data-page] .text-link {
+    transition: color var(--eya-motion-fast), text-decoration-color var(--eya-motion-fast);
+  }
+  body[data-page] .button:not(:disabled):active, body[data-page] .menu:active,
+  body:not([data-page]) button:not(:disabled):active { transform: scale(.97); }
+  body[data-page] .filters button[aria-pressed=true] { box-shadow: 0 3px 10px #963b4126; }
+  body:not([data-page]) input:focus, body:not([data-page]) textarea:focus,
+  body:not([data-page]) select:focus, body[data-page] .search-label input:focus {
+    border-color: #d75858; box-shadow: 0 0 0 3px #d7585820;
+  }
+  /* Native dialogs retain their normal focus, Escape and close behavior. */
+  dialog[open] { animation: eya-dialog-in 380ms var(--eya-motion-ease); }
+  dialog[open]::backdrop { animation: eya-backdrop-in 320ms ease-out; }
+  body:not([data-page]) #cleanupPanel[open]:not([hidden]) { animation: eya-dialog-in 320ms var(--eya-motion-ease); }
+  body:not([data-page]) #uploadStatus[data-uploading=true]::before {
+    content: ''; display: inline-block; width: .8em; height: .8em;
+    margin-right: .55em; vertical-align: -.08em; border: 2px solid #ecd5d5;
+    border-top-color: #bf4e4e; border-radius: 50%;
+    animation: eya-spin .8s linear infinite;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body[data-page] .button:not(:disabled):hover, body:not([data-page]) button:not(:disabled):hover {
+      box-shadow: 0 5px 14px #963b4120; transform: translateY(-2px);
+    }
+    body[data-page] .button:not(:disabled):active, body:not([data-page]) button:not(:disabled):active { transform: scale(.97); }
+    body[data-page] .gallery figure:hover, body[data-page] .prices article:hover {
+      transform: translateY(-7px); box-shadow: 0 9px 24px #30232216; border-color: #d75858;
+    }
+    body[data-page] .gallery figure > button:hover img { transform: scale(1.065); }
+    body[data-page] .hero-art:hover img { transform: scale(1.045); }
+    body[data-page] .steps article:hover { transform: translateY(-2px); border-color: #d75858; }
+    body[data-page] .nav nav > a:not(.button):hover, body[data-page] .footer a:hover,
+    body[data-page] .text-link:hover { color: #bf4e4e; text-decoration: underline; text-underline-offset: 5px; }
+    body:not([data-page]) .record:hover { border-color: #d75858; box-shadow: 0 3px 12px #3023220c; }
+  }
+  @media (max-width: 800px) {
+    body[data-page] #navigation.open { animation: eya-menu-in 360ms var(--eya-motion-ease); }
+  }
+}
+@keyframes eya-dialog-in { from { opacity: .25; transform: translateY(20px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes eya-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eya-menu-in { from { opacity: .2; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes eya-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } }
+
+/* Touch feedback does not depend on a mouse hover. */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-page] .gallery figure > button {
+    transition: transform 180ms ease, filter 180ms ease;
+    touch-action: manipulation;
+  }
+  body[data-page] .gallery figure > button:active {
+    transform: scale(.975); filter: brightness(.94);
+  }
+  body[data-page] .gallery figure:focus-within { border-color: #d75858; }
+  body[data-page] .filters button { touch-action: manipulation; }
+  body[data-page] .filters button:active { transform: scale(.95); }
+  body[data-page] .menu:active { transform: scale(.95); }
+}
