@@ -1,0 +1,22 @@
+# Eya Arts V2.5 — Streamlined admin workflow
+
+## Install
+This is an admin-only update for the existing V2.4 cleanup release. Export your metadata JSON and keep backups of original files. Close other admin tabs. Work on `redesign-v2`, with a clean working tree. Extract the ZIP into your existing Eya Arts repository root; replace only `admin/index.html`, `admin/admin.css`, and `admin/admin.js`. This README is new. Keep `admin/upload-config.js`, `firebase-config.js`, `firestore.rules`, and `worker/upload-worker.js` unchanged. The already-deployed V2.4 Worker and Firestore rules are required; no new environment variables, credentials, deployments, or billing changes are needed for local testing.
+
+## New behavior
+- Add artwork, Edit, Add service and Edit service open an accessible native modal. Cancel, the close button and Escape all follow the same cleanup path. The background is inert while the dialog is open. The modal scrolls independently on smaller screens.
+- Selecting a JPEG/PNG/WebP up to 5 MB uploads immediately, previews it and fills the image URL automatically. Save or cancel after the request completes; these controls are disabled during an active operation. There is no separate Upload button. Existing image paths and HTTPS URLs still work. If upload fails, choose a file again or enter a URL before saving.
+- Selecting another image automatically cleans up earlier temporary uploads, subject to the existing shared-reference check. Cancelling the editor removes its unused new uploads without saving a record. Cancelling an edit does not remove the previously saved image. Saving an edit that replaces a managed image also attempts to clean up the old one, after the new record is committed.
+- Delete asks for confirmation once. For a managed Cloudinary URL, it removes the record, queues a private recovery entry atomically, and immediately invokes the existing `/cleanup` endpoint. The Worker deletes the image only if no other artwork or service (including drafts) references it. GitHub and other external image files are preserved; only original Eya Arts Cloudinary UUID delivery URLs are eligible.
+- Image cleanup recovery is collapsed when empty. Normal successful cancellations and deletions leave no cleanup entry. If a request fails, is interrupted, or deletion is unconfirmed, keep the private recovery entry and show a retry option rather than claiming the image was deleted. There is no record-only/keep-image deletion option for managed assets. If both tracking and recovery registration fail, or an upload response is lost, an orphan can still require manual Cloudinary reconciliation. Closing the browser is not equivalent to clicking Cancel. CDN invalidation may take time; URLs are public even for drafts. Do not upload private images or delete images used outside the project; the Worker checks the two Firestore collections only. Use a single admin session and keep backups.
+
+## Test locally before committing
+Start Live Server and hard-refresh http://127.0.0.1:5500/admin/. Use disposable images and drafts.
+1. Add artwork opens a modal; selecting an image auto-fills URL and shows preview, without another click. Cancel after upload completes; verify the asset is absent in Cloudinary and no new record or recovery entry remains.
+2. Repeat using X and Escape. Edit an existing disposable record, upload a replacement, then cancel; verify its original saved image remains and the new temporary image is removed.
+3. Select two images in the same modal; first unused temporary upload should be removed after second upload. Save and refresh. Confirm the latest image persists.
+4. Delete the saved disposable record, confirm once, verify its image disappears from Cloudinary. Create two temporary records sharing one managed image; delete the first and ensure the second still works, then delete the second and verify Cloudinary removal.
+5. Verify original GitHub art, services, reordering, public gallery and authentication remain intact. If a cleanup request fails, inspect recovery and retry only once the Worker lock is released (see README-V24.md). Do not manually remove active locks.
+
+## Validation performed
+Node JS syntax passed. In-memory Chromium tests with mocked Firebase/Worker responses passed modal opening, automatic upload, cancel cleanup, successive upload cleanup, saving, one-confirmation deletion, Escape, and cleanup failure/retry. No real data was modified; live integration and actual Cloudinary results still require user testing.
